@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; background-color: #f6f8fa; color: #24292f; }
+    h1 { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
+    .card { background: #ffffff; padding: 24px; border-radius: 6px; margin-bottom: 24px; border: 1px solid #d0d7de; }
+    h3 { margin-top: 0; font-size: 16px; font-weight: 600; margin-bottom: 16px; border-bottom: 1px solid #hsla(210,18%,87%,1); padding-bottom: 8px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+    input[type="text"], input[type="password"] { width: 100%; padding: 5px 12px; line-height: 20px; margin-bottom: 16px; border: 1px solid #d0d7de; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: #f6f8fa; }
+    input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: #0969da; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(9,105,218,0.3); }
+    button { padding: 5px 16px; line-height: 20px; background-color: #2da44e; color: #ffffff; border: 1px solid rgba(27,31,36,0.15); border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14px; }
+    button:hover { background-color: #2c974b; }
+    .msg { padding: 8px 16px; margin: 16px 0 0 0; border-radius: 6px; font-size: 14px; }
+    .msg.ok { background-color: #dafbe1; color: #1a7f37; border: 1px solid #4ac26b; }
+    .msg.err { background-color: #ffebe9; color: #cf222e; border: 1px solid #ff8182; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #d0d7de; }
+    th { background-color: #f6f8fa; font-weight: 600; }
+    .hidden { display: none; }
+    .logout-btn { background-color: #f6f8fa; color: #24292f; border: 1px solid #d0d7de; float: right; margin-top: -8px; }
+    .logout-btn:hover { background-color: #f3f4f6; border-color: #d0d7de; }
+  </style>
+</head>
+<body>
+  <h1>Super Admin Panel</h1>
+
+  <div id="loginSection" class="card">
+    <h3>Login</h3>
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Enter username">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Enter password">
+    <button onclick="login()">Login</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <button class="logout-btn" onclick="logout()">Logout</button>
+    <div class="card">
+      <h3>Create Organization</h3>
+      <label>Organization Name</label>
+      <input type="text" id="orgName" placeholder="e.g. Acme Corp">
+      <button onclick="createOrg()">Create</button>
+      <div id="orgMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Organizations</h3>
+      <button onclick="loadOrgs()" style="margin-bottom:10px">Refresh</button>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Created</th></tr></thead>
+        <tbody id="orgTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    var API = window.location.origin + '/api';
+    var token = localStorage.getItem('sa_token');
+
+    if (token) showDashboard();
+
+    function showMsg(elId, text, type) {
+      var el = document.getElementById(elId);
+      el.className = 'msg ' + type;
+      el.textContent = text;
+    }
+
+    function login() {
+      var username = document.getElementById('username').value;
+      var password = document.getElementById('password').value;
+
+      fetch(API + '/auth/super-admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username, password: password })
+      })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (!res.ok) {
+          showMsg('loginMsg', res.data.error, 'err');
+          return;
+        }
+        token = res.data.token;
+        localStorage.setItem('sa_token', token);
+        showDashboard();
+      })
+      .catch(function() { showMsg('loginMsg', 'Connection failed', 'err'); });
+    }
+
+    function showDashboard() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadOrgs();
+    }
+
+    function logout() {
+      token = null;
+      localStorage.removeItem('sa_token');
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+    }
+
+    function createOrg() {
+      var name = document.getElementById('orgName').value.trim();
+      if (!name) { showMsg('orgMsg', 'Please enter a name', 'err'); return; }
+
+      fetch(API + '/organizations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ name: name })
+      })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (!res.ok) {
+          showMsg('orgMsg', res.data.error, 'err');
+          return;
+        }
+        showMsg('orgMsg', 'Organization created!', 'ok');
+        document.getElementById('orgName').value = '';
+        loadOrgs();
+      })
+      .catch(function() { showMsg('orgMsg', 'Request failed', 'err'); });
+    }
+
+    function loadOrgs() {
+      fetch(API + '/organizations', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      })
+      .then(function(r) {
+        if (r.status === 403 || r.status === 401) { logout(); return; }
+        return r.json();
+      })
+      .then(function(orgs) {
+        if (!orgs) return;
+        var tbody = document.getElementById('orgTable');
+        tbody.innerHTML = '';
+        orgs.forEach(function(org) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>' + org.id + '</td><td>' + org.name + '</td><td>' + org.created_at + '</td>';
+          tbody.appendChild(tr);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

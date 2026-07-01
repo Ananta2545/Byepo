@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feature Flag Checker</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 500px; margin: 60px auto; padding: 0 20px; background-color: #f6f8fa; color: #24292f; }
+    h1 { font-size: 24px; font-weight: 600; margin-bottom: 24px; text-align: center; }
+    .card { background: #ffffff; padding: 32px; border-radius: 6px; border: 1px solid #d0d7de; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+    input[type="text"], select { width: 100%; padding: 5px 12px; line-height: 20px; margin-bottom: 20px; border: 1px solid #d0d7de; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: #f6f8fa; }
+    input[type="text"]:focus, select:focus { outline: none; border-color: #0969da; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(9,105,218,0.3); }
+    button { padding: 5px 16px; line-height: 20px; background-color: #2da44e; color: #ffffff; border: 1px solid rgba(27,31,36,0.15); border-radius: 6px; cursor: pointer; width: 100%; font-weight: 500; font-size: 14px; }
+    button:hover:not(:disabled) { background-color: #2c974b; }
+    button:disabled { background-color: #94d3a2; border-color: transparent; cursor: not-allowed; color: rgba(255,255,255,0.8); }
+    .result { margin-top: 24px; padding: 12px 16px; border-radius: 6px; text-align: center; font-size: 14px; }
+    .result.enabled { background-color: #dafbe1; color: #1a7f37; border: 1px solid #4ac26b; }
+    .result.disabled { background-color: #ffebe9; color: #cf222e; border: 1px solid #ff8182; }
+    .result.notfound { background-color: #fff8c5; color: #9a6700; border: 1px solid #e2c050; }
+    .result.error { background-color: #ffebe9; color: #cf222e; border: 1px solid #ff8182; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Check Feature Flag</h1>
+  <div class="card">
+    <label>Organization</label>
+    <select id="orgName">
+      <option value="">Loading organizations...</option>
+    </select>
+    <label>Feature Key</label>
+    <input type="text" id="flagKey" placeholder="e.g. dark_mode">
+    <button id="checkBtn" onclick="checkFlag()" disabled>Check</button>
+    <div id="result" class="hidden"></div>
+  </div>
+
+  <script>
+    var API = window.location.origin + '/api';
+
+    // Load organizations on page load
+    fetch(API + '/organizations/list')
+      .then(function(r) { return r.json(); })
+      .then(function(orgs) {
+        var sel = document.getElementById('orgName');
+        var btn = document.getElementById('checkBtn');
+        if (!orgs || orgs.length === 0) {
+          sel.innerHTML = '<option value="">No organizations found</option>';
+          return;
+        }
+        sel.innerHTML = '<option value="">-- Select Organization --</option>';
+        orgs.forEach(function(org) {
+          var opt = document.createElement('option');
+          opt.value = org.name; // Backend expects org_name
+          opt.textContent = org.name;
+          sel.appendChild(opt);
+        });
+        btn.disabled = false;
+      })
+      .catch(function() {
+        var sel = document.getElementById('orgName');
+        sel.innerHTML = '<option value="">Error loading organizations</option>';
+      });
+
+    function checkFlag() {
+      var orgName = document.getElementById('orgName').value.trim();
+      var flagKey = document.getElementById('flagKey').value.trim();
+      var resultEl = document.getElementById('result');
+
+      if (!orgName || !flagKey) {
+        resultEl.className = 'result error';
+        resultEl.textContent = 'Please select an organization and enter a flag key.';
+        return;
+      }
+
+      fetch(API + '/flags/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ org_name: orgName, flag_key: flagKey })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.found) {
+          resultEl.className = 'result notfound';
+          resultEl.textContent = 'Feature flag "' + flagKey + '" not found for organization "' + orgName + '".';
+        } else if (data.enabled) {
+          resultEl.className = 'result enabled';
+          resultEl.textContent = 'Feature "' + flagKey + '" is ENABLED for "' + orgName + '".';
+        } else {
+          resultEl.className = 'result disabled';
+          resultEl.textContent = 'Feature "' + flagKey + '" is DISABLED for "' + orgName + '".';
+        }
+      })
+      .catch(function() {
+        resultEl.className = 'result error';
+        resultEl.textContent = 'Failed to connect to the server.';
+      });
+    }
+  </script>
+</body>
+</html>

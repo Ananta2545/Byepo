@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Feature Flag System</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 750px; margin: 40px auto; padding: 0 20px; background-color: #f6f8fa; color: #24292f; }
+    h1 { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
+    .card { background: #ffffff; padding: 24px; border-radius: 6px; margin-bottom: 24px; border: 1px solid #d0d7de; }
+    h3 { margin-top: 0; font-size: 16px; font-weight: 600; margin-bottom: 16px; border-bottom: 1px solid #hsla(210,18%,87%,1); padding-bottom: 8px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+    input[type="text"], input[type="email"], input[type="password"], select {
+      width: 100%; padding: 5px 12px; line-height: 20px; margin-bottom: 16px; border: 1px solid #d0d7de; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: #f6f8fa;
+    }
+    input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus, select:focus { outline: none; border-color: #0969da; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(9,105,218,0.3); }
+    button { padding: 5px 16px; line-height: 20px; background-color: #2da44e; color: #ffffff; border: 1px solid rgba(27,31,36,0.15); border-radius: 6px; cursor: pointer; margin-right: 8px; font-weight: 500; font-size: 14px; }
+    button:hover { background-color: #2c974b; }
+    .btn-danger { background-color: #f6f8fa; color: #cf222e; border: 1px solid #d0d7de; }
+    .btn-danger:hover { background-color: #ffebe9; border-color: #ff8182; }
+    .btn-small { padding: 3px 12px; font-size: 12px; line-height: 20px; }
+    .msg { padding: 8px 16px; margin: 16px 0 0 0; border-radius: 6px; font-size: 14px; }
+    .msg.ok { background-color: #dafbe1; color: #1a7f37; border: 1px solid #4ac26b; }
+    .msg.err { background-color: #ffebe9; color: #cf222e; border: 1px solid #ff8182; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #d0d7de; }
+    th { background-color: #f6f8fa; font-weight: 600; }
+    .hidden { display: none; }
+    .logout-btn { background-color: #f6f8fa; color: #24292f; border: 1px solid #d0d7de; float: right; margin-top: -8px; }
+    .logout-btn:hover { background-color: #f3f4f6; border-color: #d0d7de; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab { padding: 8px 16px; cursor: pointer; border: 1px solid transparent; border-bottom-color: #d0d7de; font-weight: 500; color: #57606a; font-size: 14px; }
+    .tab.active { color: #24292f; border-color: #d0d7de; border-bottom-color: #ffffff; border-radius: 6px 6px 0 0; }
+    .tab:not(.active):hover { color: #24292f; background-color: #f3f4f6; border-radius: 6px 6px 0 0; border-bottom-color: #d0d7de; }
+    .switch { position: relative; display: inline-block; width: 34px; height: 20px; vertical-align: middle; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #d0d7de; border-radius: 20px; transition: 0.2s; border: 1px solid #d0d7de; }
+    .slider:before { content: ""; position: absolute; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: #ffffff; border-radius: 50%; transition: 0.2s; }
+    input:checked + .slider { background-color: #2da44e; border-color: #2da44e; }
+    input:checked + .slider:before { transform: translateX(14px); }
+    .flag-status { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; border: 1px solid transparent; }
+    .flag-on { background-color: #dafbe1; color: #1a7f37; border-color: #4ac26b; }
+    .flag-off { background-color: #ffebe9; color: #cf222e; border-color: #ff8182; }
+    code { background-color: #f6f8fa; padding: 0.2em 0.4em; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace; font-size: 85%; }
+  </style>
+</head>
+<body>
+  <h1>Admin Panel</h1>
+
+  <div id="authSection">
+    <div class="tabs">
+      <div class="tab active" id="loginTab" onclick="showTab('login')">Login</div>
+      <div class="tab" id="signupTab" onclick="showTab('signup')">Sign Up</div>
+    </div>
+
+    <div id="loginForm" class="card">
+      <h3>Login</h3>
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="Your password">
+      <button onclick="login()">Login</button>
+      <div id="loginMsg"></div>
+    </div>
+
+    <div id="signupForm" class="card hidden">
+      <h3>Sign Up</h3>
+      <label>Name</label>
+      <input type="text" id="signupName" placeholder="Your name">
+      <label>Email</label>
+      <input type="email" id="signupEmail" placeholder="you@example.com">
+      <label>Password</label>
+      <input type="password" id="signupPassword" placeholder="Choose a password">
+      <label>Organization</label>
+      <select id="signupOrg"><option value="">Loading organizations...</option></select>
+      <button onclick="signup()">Sign Up</button>
+      <div id="signupMsg"></div>
+    </div>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <button class="logout-btn" onclick="logout()">Logout</button>
+    <p>Logged in as <strong id="adminName"></strong></p>
+
+    <div class="card">
+      <h3>Create Feature Flag</h3>
+      <label>Flag Key</label>
+      <input type="text" id="flagKey" placeholder="e.g. dark_mode, beta_feature">
+      <label style="display:inline; font-weight:normal; margin-right:10px;">
+        <input type="checkbox" id="flagEnabled"> Enabled by default
+      </label>
+      <br><br>
+      <button onclick="createFlag()">Create Flag</button>
+      <div id="flagMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Feature Flags</h3>
+      <button onclick="loadFlags()" style="margin-bottom:10px">Refresh</button>
+      <table>
+        <thead><tr><th>Key</th><th>Status</th><th>Toggle</th><th>Actions</th></tr></thead>
+        <tbody id="flagTable"></tbody>
+      </table>
+      <p id="noFlags" class="hidden" style="color:#888;">No feature flags yet. Create one above.</p>
+    </div>
+  </div>
+
+  <script>
+    var API = window.location.origin + '/api';
+    var token = localStorage.getItem('admin_token');
+    var adminName = localStorage.getItem('admin_name');
+
+    if (token) showDashboard();
+    loadOrgList();
+
+    function showMsg(elId, text, type) {
+      var el = document.getElementById(elId);
+      el.className = 'msg ' + type;
+      el.textContent = text;
+    }
+
+    function showTab(tab) {
+      if (tab === 'login') {
+        document.getElementById('loginForm').classList.remove('hidden');
+        document.getElementById('signupForm').classList.add('hidden');
+        document.getElementById('loginTab').classList.add('active');
+        document.getElementById('signupTab').classList.remove('active');
+      } else {
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('signupForm').classList.remove('hidden');
+        document.getElementById('loginTab').classList.remove('active');
+        document.getElementById('signupTab').classList.add('active');
+        loadOrgList();
+      }
+    }
+
+    function loadOrgList() {
+      fetch(API + '/organizations/list')
+      .then(function(r) { return r.json(); })
+      .then(function(orgs) {
+        var sel = document.getElementById('signupOrg');
+        sel.innerHTML = '<option value="">-- Select Organization --</option>';
+        orgs.forEach(function(org) {
+          var opt = document.createElement('option');
+          opt.value = org.id;
+          opt.textContent = org.name;
+          sel.appendChild(opt);
+        });
+      })
+      .catch(function() {});
+    }
+
+    function signup() {
+      var name = document.getElementById('signupName').value;
+      var email = document.getElementById('signupEmail').value;
+      var password = document.getElementById('signupPassword').value;
+      var org_id = document.getElementById('signupOrg').value;
+
+      if (!name || !email || !password || !org_id) {
+        showMsg('signupMsg', 'All fields are required', 'err');
+        return;
+      }
+
+      fetch(API + '/auth/admin/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, email: email, password: password, org_id: org_id })
+      })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (!res.ok) { showMsg('signupMsg', res.data.error, 'err'); return; }
+        showMsg('signupMsg', 'Account created! You can now login.', 'ok');
+      })
+      .catch(function() { showMsg('signupMsg', 'Request failed', 'err'); });
+    }
+
+    function login() {
+      var email = document.getElementById('loginEmail').value;
+      var password = document.getElementById('loginPassword').value;
+
+      fetch(API + '/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (!res.ok) { showMsg('loginMsg', res.data.error, 'err'); return; }
+        token = res.data.token;
+        adminName = res.data.name;
+        localStorage.setItem('admin_token', token);
+        localStorage.setItem('admin_name', adminName);
+        showDashboard();
+      })
+      .catch(function() { showMsg('loginMsg', 'Connection failed', 'err'); });
+    }
+
+    function showDashboard() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      document.getElementById('adminName').textContent = adminName || 'Admin';
+      loadFlags();
+    }
+
+    function logout() {
+      token = null;
+      localStorage.removeItem('admin_token');
+      localStorage.removeItem('admin_name');
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+    }
+
+    function createFlag() {
+      var key = document.getElementById('flagKey').value.trim();
+      var enabled = document.getElementById('flagEnabled').checked;
+
+      if (!key) { showMsg('flagMsg', 'Flag key is required', 'err'); return; }
+
+      fetch(API + '/flags', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ flag_key: key, enabled: enabled })
+      })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        if (!res.ok) { showMsg('flagMsg', res.data.error, 'err'); return; }
+        showMsg('flagMsg', 'Flag created!', 'ok');
+        document.getElementById('flagKey').value = '';
+        document.getElementById('flagEnabled').checked = false;
+        loadFlags();
+      })
+      .catch(function() { showMsg('flagMsg', 'Request failed', 'err'); });
+    }
+
+    function loadFlags() {
+      fetch(API + '/flags', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      })
+      .then(function(r) {
+        if (r.status === 401 || r.status === 403) { logout(); return; }
+        return r.json();
+      })
+      .then(function(flags) {
+        if (!flags) return;
+        var tbody = document.getElementById('flagTable');
+        tbody.innerHTML = '';
+        document.getElementById('noFlags').classList.toggle('hidden', flags.length > 0);
+
+        flags.forEach(function(flag) {
+          var tr = document.createElement('tr');
+          var statusClass = flag.enabled ? 'flag-on' : 'flag-off';
+          var statusText = flag.enabled ? 'ON' : 'OFF';
+          tr.innerHTML =
+            '<td><code>' + flag.flag_key + '</code></td>' +
+            '<td><span class="flag-status ' + statusClass + '">' + statusText + '</span></td>' +
+            '<td><label class="switch"><input type="checkbox" ' + (flag.enabled ? 'checked' : '') +
+            ' onchange="toggleFlag(' + flag.id + ', this.checked)"><span class="slider"></span></label></td>' +
+            '<td><button class="btn-small btn-danger" onclick="deleteFlag(' + flag.id + ')">Delete</button></td>';
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function toggleFlag(id, enabled) {
+      fetch(API + '/flags/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ enabled: enabled })
+      })
+      .then(function() { loadFlags(); });
+    }
+
+    function deleteFlag(id) {
+      if (!confirm('Delete this flag?')) return;
+
+      fetch(API + '/flags/' + id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }
+      })
+      .then(function() { loadFlags(); });
+    }
+  </script>
+</body>
+</html>
